@@ -2,921 +2,802 @@
 <html lang="zh-CN">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>涂鸦跳跃 - 战斗版</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>中国象棋 - 嘴臭大爷版 (高智商喷)</title>
+    <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
     <style>
-        /* 尝试加载在线字体，如果断网则使用后面的备选字体 */
-        @import url('https://fonts.googleapis.com/css2?family=Gochi+Hand&display=swap');
-
+        * { box-sizing: border-box; }
         body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+            background: linear-gradient(135deg, #fdfbfb 0%, #ebedee 100%);
             margin: 0;
             padding: 0;
-            background-color: #f0f0e0;
-            overflow: hidden;
-            touch-action: none;
-            /* 增加了 Comic Sans MS (Windows) 和 Chalkboard SE (Mac) 作为离线备选 */
-            font-family: 'Gochi Hand', 'Comic Sans MS', 'Chalkboard SE', 'Comic Neue', cursive, sans-serif;
-            user-select: none;
-        }
-
-        #game-container {
-            position: relative;
-            width: 100%;
             height: 100vh;
-            max-width: 500px;
-            margin: 0 auto;
-            background-color: #fdfdfd;
-            background-image: 
-                linear-gradient(#e0e0e0 1px, transparent 1px),
-                linear-gradient(90deg, #e0e0e0 1px, transparent 1px);
-            background-size: 25px 25px;
-            box-shadow: 0 0 30px rgba(0,0,0,0.15);
-            overflow: hidden;
-        }
-
-        #game-container::before {
-            content: '';
-            position: absolute;
-            left: 35px;
-            top: 0;
-            bottom: 0;
-            width: 4px;
-            border-left: 2px solid #ff9999;
-            border-right: 2px solid #ff9999;
-            z-index: 0;
-            opacity: 0.6;
-        }
-
-        #game-container::after {
-            content: '';
-            position: absolute;
-            top:0; left:0; right:0; bottom:0;
-            background: radial-gradient(circle, transparent 60%, rgba(139, 69, 19, 0.05) 100%);
-            pointer-events: none;
-            z-index: 10;
-        }
-
-        canvas {
-            display: block;
-            width: 100%;
-            height: 100%;
-            z-index: 1;
-            position: relative;
-        }
-
-        #ui-layer {
-            position: absolute;
-            top: 0;
-            left: 0;
-            width: 100%;
-            height: 100%;
-            z-index: 20;
-            pointer-events: none;
-        }
-
-        /* 顶部状态栏 */
-        #top-bar {
-            position: absolute;
-            top: 10px;
-            left: 0;
-            width: 100%;
             display: flex;
-            justify-content: space-between;
-            align-items: flex-start;
-            padding: 0 20px;
-            box-sizing: border-box;
-        }
-
-        #score-board {
-            background: rgba(255,255,255,0.8);
-            padding: 5px 15px;
-            border-radius: 20px;
-            border: 2px solid #333;
-            transform: rotate(-2deg);
-            text-align: right;
-        }
-
-        #score {
-            font-size: 28px;
-            font-weight: bold;
-            color: #333;
-            line-height: 1;
-        }
-
-        #high-score-display {
-            font-size: 14px;
-            color: #d32f2f;
-            margin-top: 2px;
-            padding-top: 2px;
-            border-top: 1px dashed #aaa;
-            font-weight: bold;
+            flex-direction: column;
+            overflow: hidden;
         }
         
-        #buff-indicator {
-            font-size: 12px;
-            color: #666;
-            margin-top: 2px;
+        header {
+            background: #fff;
+            padding: 10px 20px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+            z-index: 10;
         }
+        
+        h1 { margin: 0; font-size: 18px; color: #333; display: flex; align-items: center; gap: 10px; }
+        .badge { background: #e53e3e; color: white; padding: 2px 8px; border-radius: 4px; font-size: 12px; }
 
-        #hearts-container {
-            font-size: 28px;
-            color: #d32f2f;
-            text-shadow: 1px 1px 0 #333;
-        }
-
-        .overlay-screen {
-            display: none;
-            position: absolute;
-            top: 0;
-            left: 0;
-            width: 100%;
-            height: 100%;
-            background: rgba(255, 255, 255, 0.9);
-            flex-direction: column;
+        .main-container {
+            flex: 1;
+            display: flex;
             justify-content: center;
             align-items: center;
-            pointer-events: auto;
-            text-align: center;
-            z-index: 30;
+            gap: 20px;
+            padding: 20px;
+            height: calc(100vh - 50px);
         }
 
-        /* 增益选择界面 */
-        #buff-screen { background: rgba(250, 250, 240, 0.95); }
+        .card {
+            background: rgba(255, 255, 255, 0.9);
+            border-radius: 12px;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.08);
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+            border: 1px solid #fff;
+        }
 
-        .buff-container {
+        .left-panel { width: 240px; height: 620px; padding: 20px; gap: 12px; }
+        
+        .board-container { padding: 5px; background: #5d4037; border-radius: 6px; position: relative; box-shadow: 0 10px 30px rgba(0,0,0,0.3); }
+        canvas { background: #ecce99; cursor: pointer; border-radius: 4px; display: block; }
+
+        .right-panel { width: 320px; height: 620px; display: flex; flex-direction: column; }
+        
+        .chat-header { 
+            padding: 15px; 
+            background: #f7fafc; 
+            border-bottom: 1px solid #eee; 
+            font-weight: bold; 
+            color: #2d3748; 
+            display: flex; 
+            align-items: center; 
+            gap: 10px;
+        }
+        .avatar { 
+            width: 40px; height: 40px; 
+            background: #2d3748; 
+            border-radius: 50%; 
+            display: flex; align-items: center; justify-content: center; 
+            color: white; font-size: 24px; 
+            border: 2px solid #e2e8f0;
+        }
+
+        .chat-body { 
+            flex: 1; 
+            overflow-y: auto; 
+            padding: 15px; 
+            background: #fff; 
+            font-size: 14px; 
             display: flex;
             flex-direction: column;
             gap: 12px;
-            width: 85%;
-            max-width: 320px;
         }
-
-        .buff-card {
-            background: #fff;
-            border: 3px solid #333;
-            border-radius: 12px;
-            padding: 12px 15px;
+        
+        button {
+            width: 100%;
+            padding: 12px;
+            border: none;
+            border-radius: 8px;
+            background: #2d3748;
+            color: white;
+            font-weight: 600;
             cursor: pointer;
             transition: all 0.2s;
+        }
+        button:hover { background: #1a202c; transform: translateY(-1px); }
+        button:disabled { background: #cbd5e0; cursor: not-allowed; transform: none; }
+        
+        button.primary { background: #3182ce; }
+        button.primary:hover { background: #2b6cb0; }
+        
+        .turn-indicator {
+            text-align: center;
+            padding: 8px;
+            background: #edf2f7;
+            border-radius: 6px;
+            margin-bottom: 10px;
+            font-weight: bold;
+            color: #4a5568;
+        }
+        
+        .msg { display: flex; flex-direction: column; gap: 4px; animation: slideIn 0.3s ease; }
+        .msg.ai { align-items: flex-start; }
+        .msg.sys { align-items: center; opacity: 0.8; margin: 10px 0; }
+
+        .bubble { 
+            max-width: 90%;
+            padding: 10px 14px; 
+            border-radius: 12px; 
+            font-size: 14px;
+            line-height: 1.5;
             position: relative;
-            box-shadow: 3px 3px 0px rgba(0,0,0,0.2);
-            text-align: left;
-            display: flex;
-            align-items: center;
+            box-shadow: 0 1px 2px rgba(0,0,0,0.1);
         }
-
-        .buff-card:hover {
-            transform: scale(1.02) translate(-2px, -2px);
-            box-shadow: 5px 5px 0px rgba(0,0,0,0.2);
-            background: #fdfde0;
+        .msg.ai .bubble { 
+            background: #edf2f7; 
+            color: #1a202c; 
+            border-bottom-left-radius: 2px; 
+            border-left: 3px solid #e53e3e; 
         }
+        .msg.sys .bubble { background: #fffbe6; color: #744210; border: 1px solid #ffe58f; font-size: 12px; padding: 4px 10px; border-radius: 20px; }
 
-        .buff-content { flex: 1; }
-        .buff-title { font-size: 20px; font-weight: bold; color: #d32f2f; margin-bottom: 3px; }
-        .buff-desc { font-size: 13px; color: #555; line-height: 1.2; }
-        .buff-icon { font-size: 28px; margin-left: 10px; width: 40px; text-align: center; }
-
-        /* 游戏结束界面 */
-        h1 { font-size: 52px; margin-bottom: 5px; color: #d32f2f; text-shadow: 2px 2px 0px #333; transform: rotate(-3deg); }
-
-        .btn {
-            margin-top: 20px; padding: 12px 35px;
-            font-size: 28px; font-family: 'Gochi Hand', cursive; /* 离线也会生效 */
-            color: #333; background: #ffeb3b;
-            border: 3px solid #333;
-            border-radius: 255px 15px 225px 15px / 15px 225px 15px 255px;
-            cursor: pointer; box-shadow: 4px 4px 0px rgba(0,0,0,0.2);
-            transition: transform 0.1s;
+        /* 弹窗样式 */
+        .modal { 
+            display: none; 
+            position: fixed; 
+            top: 0; left: 0; 
+            width: 100%; height: 100%; 
+            background: rgba(0,0,0,0.6); 
+            z-index: 1000; 
+            align-items: center; 
+            justify-content: center; 
+            backdrop-filter: blur(4px); 
         }
-        .btn:hover { transform: scale(1.05) rotate(1deg); background: #fff176; }
-        .btn:active { transform: scale(0.95); }
-
-        #controls-hint {
-            position: absolute; bottom: 20px; width: 100%;
-            text-align: center; font-size: 16px; color: #888; opacity: 0.8; pointer-events: none;
+        .modal.show { display: flex; animation: fadeIn 0.3s; }
+        .modal-content { 
+            background: white; 
+            padding: 30px; 
+            border-radius: 16px; 
+            text-align: center; 
+            max-width: 80%; width: 320px; 
+            box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04); 
+            transform: scale(0.9); 
+            animation: scaleIn 0.3s forwards; 
         }
-        .key-hint { display: inline-block; border: 2px solid #888; border-radius: 6px; padding: 1px 6px; margin: 0 3px; font-size: 12px; }
+        .modal h2 { margin: 10px 0; color: #2d3748; font-size: 24px; }
+        .modal p { color: #718096; margin-bottom: 25px; font-size: 16px; }
+
+        @keyframes slideIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+        @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+        @keyframes scaleIn { to { transform: scale(1); } }
     </style>
 </head>
 <body>
 
-<div id="game-container">
-    <canvas id="gameCanvas"></canvas>
-    
-    <div id="ui-layer">
-        <div id="top-bar">
-            <div id="hearts-container">❤️❤️❤️</div>
-            <div id="score-board">
-                <div id="score">0</div>
-                <div id="high-score-display">最高: 0</div>
-                <div id="buff-indicator">距离奖励: 1500</div>
+<header>
+    <h1>中国象棋 <span class="badge">搞心态版 V2.2</span></h1>
+</header>
+
+<div class="main-container">
+    <div class="card left-panel">
+        <div class="turn-indicator">
+            当前回合: <span id="turn-text" style="color:#a0aec0">未开始</span>
+        </div>
+        <div style="font-size:12px; color:#718096;">对战模式</div>
+        <button id="btn-play-red" class="primary">🧑‍💻 我执红 (先手)</button>
+        <button id="btn-play-black" class="primary">🤖 我执黑 (后手)</button>
+        <hr style="border:0; border-top:1px solid #e2e8f0; width:100%;">
+        <div style="font-size:12px; color:#718096;">AI 强度</div>
+        <select id="sel-depth" style="width:100%; padding:8px; border-radius:6px; border:1px solid #e2e8f0; background:#f7fafc;">
+            <option value="2">简单 (被虐)</option>
+            <option value="3" selected>普通 (互喷)</option>
+            <option value="4">困难 (自闭)</option>
+        </select>
+        <div style="flex:1;"></div>
+        <button id="btn-restart" style="background:#fff; color:#e53e3e; border:1px solid #e53e3e;">🏳️ 认输/重开</button>
+    </div>
+
+    <div class="board-container">
+        <canvas id="game-board" width="460" height="510"></canvas>
+    </div>
+
+    <div class="card right-panel">
+        <div class="chat-header">
+            <div class="avatar">👴</div>
+            <div>
+                <div style="font-size:15px; font-weight:800;">公园李大爷</div>
+                <div style="font-size:11px; color:#e53e3e;">状态: 极度傲娇 • 嘴臭</div>
             </div>
         </div>
-        
-        <div id="controls-hint">
-            <span class="key-hint">空格/上</span> 射击 <br>
-            <span class="key-hint">←</span> 移动 <span class="key-hint">→</span>
-        </div>
-        
-        <div id="buff-screen" class="overlay-screen">
-            <h1 style="color: #1976d2; font-size: 38px;">选择奖励!</h1>
-            <p style="margin-bottom: 15px; font-size: 18px;">战况激烈，选个帮手！</p>
-            <div class="buff-container" id="buff-list"></div>
-        </div>
-
-        <div id="game-over-screen" class="overlay-screen">
-            <h1>Game Over!</h1>
-            <p>最终得分: <span id="final-score" style="font-weight:bold; font-size:32px;">0</span></p>
-            <div id="active-buffs" style="margin: 10px 0; font-size: 16px; color: #666; max-width: 80%; line-height: 1.5;"></div>
-            <button class="btn" onclick="resetGame()">重新开始</button>
+        <div class="chat-body" id="chat-area">
+            <div class="msg ai">
+                <div class="bubble">呦？来新人了？这棋盘我下了五十年，还没见过能赢我的人。你先走吧，别说我欺负你。</div>
+            </div>
         </div>
     </div>
 </div>
 
+<!-- 游戏结束弹窗 -->
+<div id="game-over-modal" class="modal">
+    <div class="modal-content">
+        <div style="font-size:48px; margin-bottom:15px;">🏆</div>
+        <h2 id="modal-title">游戏结束</h2>
+        <p id="modal-msg">获胜方</p>
+        <button onclick="closeModal()" class="primary">好的，再来一局</button>
+    </div>
+</div>
+
 <script>
-    const canvas = document.getElementById('gameCanvas');
-    const ctx = canvas.getContext('2d');
-    const scoreElement = document.getElementById('score');
-    const highScoreElement = document.getElementById('high-score-display');
-    const buffIndicator = document.getElementById('buff-indicator');
-    const heartsContainer = document.getElementById('hearts-container');
-    const finalScoreElement = document.getElementById('final-score');
-    const gameOverScreen = document.getElementById('game-over-screen');
-    const buffScreen = document.getElementById('buff-screen');
-    const buffList = document.getElementById('buff-list');
-    const container = document.getElementById('game-container');
-    const activeBuffsDisplay = document.getElementById('active-buffs');
+const API_KEY = "sk-6d41737c9aca49aca1d0a9bab9e81283"; 
+const API_URL = "https://dashscope.aliyuncs.com/compatible-mode/v1/chat/completions";
 
-    // --- 绘图工具 ---
-    const Art = {
-        scribbleLine: (x1, y1, x2, y2, color = '#000', width = 2) => {
-            ctx.beginPath();
-            ctx.strokeStyle = color;
-            ctx.lineWidth = width;
-            ctx.lineCap = 'round';
-            ctx.lineJoin = 'round';
-            ctx.moveTo(x1, y1);
-            ctx.quadraticCurveTo((x1+x2)/2 + (Math.random()-0.5)*3, (y1+y2)/2 + (Math.random()-0.5)*3, x2, y2);
-            ctx.stroke();
-            ctx.beginPath();
-            ctx.lineWidth = width * 0.6;
-            ctx.globalAlpha = 0.6;
-            ctx.moveTo(x1 + (Math.random()-0.5)*2, y1 + (Math.random()-0.5)*2);
-            ctx.lineTo(x2 + (Math.random()-0.5)*2, y2 + (Math.random()-0.5)*2);
-            ctx.stroke();
-            ctx.globalAlpha = 1.0;
-        },
-        scribbleRect: (x, y, w, h, fillStyle, strokeStyle) => {
-            ctx.fillStyle = fillStyle;
-            ctx.beginPath();
-            const r = 2; 
-            ctx.moveTo(x + Math.random()*r, y + Math.random()*r);
-            ctx.lineTo(x + w - Math.random()*r, y + Math.random()*r);
-            ctx.lineTo(x + w - Math.random()*r, y + h - Math.random()*r);
-            ctx.lineTo(x + Math.random()*r, y + h - Math.random()*r);
-            ctx.closePath();
-            ctx.fill();
-            // 纹理
-            ctx.strokeStyle = 'rgba(0,0,0,0.08)';
-            ctx.lineWidth = 1;
-            ctx.beginPath();
-            for(let i=x+4; i<x+w; i+=10) { ctx.moveTo(i, y+2); ctx.lineTo(i-4, y+h-2); }
-            ctx.stroke();
-            // 轮廓
-            Art.scribbleLine(x, y, x+w, y, strokeStyle);
-            Art.scribbleLine(x+w, y, x+w, y+h, strokeStyle);
-            Art.scribbleLine(x+w, y+h, x, y+h, strokeStyle);
-            Art.scribbleLine(x, y+h, x, y, strokeStyle);
-        },
-        drawCloud: (x, y, w, color) => {
-            ctx.fillStyle = color;
-            ctx.beginPath();
-            ctx.arc(x, y, w/3, 0, Math.PI * 2);
-            ctx.arc(x + w/4, y - w/4, w/3, 0, Math.PI * 2);
-            ctx.arc(x + w/2, y, w/3, 0, Math.PI * 2);
-            ctx.fill();
-        },
-        drawSpring: (x, y) => {
-            ctx.strokeStyle = '#555'; ctx.lineWidth = 2; ctx.beginPath();
-            let h = 10; ctx.moveTo(x, y);
-            for(let i=0; i<5; i++) ctx.lineTo(x + ((i%2===0)? 10 : -10), y - i*3);
-            ctx.stroke();
-            ctx.beginPath(); ctx.fillStyle = '#f44336'; ctx.arc(x, y-15, 3, 0, Math.PI*2); ctx.fill();
-        },
-        // 画怪物涂鸦
-        drawMonster: (type, x, y, w, h, facingRight) => {
-            ctx.save();
-            ctx.translate(x + w/2, y + h/2);
-            if(!facingRight) ctx.scale(-1, 1);
+const GRID_SIZE = 50;
+const OFFSET_X = 30;
+const OFFSET_Y = 30;
+const PIECE_CHARS = {
+    1: '车', 2: '马', 3: '相', 4: '仕', 5: '帅', 6: '炮', 7: '兵',
+    '-1': '车', '-2': '马', '-3': '象', '-4': '士', '-5': '将', '-6': '炮', '-7': '卒'
+};
+const PIECE_NAMES = {
+    1: '车', 2: '马', 3: '相', 4: '仕', 5: '帅', 6: '炮', 7: '兵',
+    '-1': '车', '-2': '马', '-3': '象', '-4': '士', '-5': '将', '-6': '炮', '-7': '卒'
+};
+const PIECE_VALUES = {
+    1: 900, 2: 400, 3: 200, 4: 200, 5: 100000, 6: 450, 7: 100, 
+    '-1': 900, '-2': 400, '-3': 200, '-4': 200, '-5': 100000, '-6': 450, '-7': 100
+};
 
-            if (type === 'basic') {
-                // 紫色小怪
-                ctx.fillStyle = '#ba68c8';
-                ctx.beginPath();
-                ctx.moveTo(-15, -10); ctx.lineTo(15, -10); ctx.lineTo(10, 15); ctx.lineTo(-10, 15);
-                ctx.fill();
-                Art.scribbleLine(-15, -10, 15, -10, '#4a148c');
-                Art.scribbleLine(15, -10, 10, 15, '#4a148c');
-                Art.scribbleLine(10, 15, -10, 15, '#4a148c');
-                Art.scribbleLine(-10, 15, -15, -10, '#4a148c');
-                // 眼睛
-                ctx.fillStyle = 'white'; ctx.beginPath(); ctx.arc(-5, -2, 5, 0, Math.PI*2); ctx.fill();
-                ctx.beginPath(); ctx.arc(5, -2, 5, 0, Math.PI*2); ctx.fill();
-                ctx.fillStyle = 'black'; ctx.beginPath(); ctx.arc(-5, -2, 2, 0, Math.PI*2); ctx.fill();
-                ctx.beginPath(); ctx.arc(5, -2, 2, 0, Math.PI*2); ctx.fill();
-                // 嘴巴
-                ctx.beginPath(); ctx.strokeStyle='black'; ctx.lineWidth=2; ctx.moveTo(-5, 8); ctx.lineTo(5, 8); ctx.stroke();
-            } else if (type === 'tracker') {
-                // 红色追踪球
-                ctx.fillStyle = '#ef5350';
-                ctx.beginPath(); ctx.arc(0, 0, 18, 0, Math.PI*2); ctx.fill();
-                ctx.strokeStyle = '#b71c1c'; ctx.lineWidth = 2; ctx.stroke();
-                // 大眼睛
-                ctx.fillStyle = 'white'; ctx.beginPath(); ctx.arc(0, -5, 10, 0, Math.PI*2); ctx.fill();
-                ctx.fillStyle = 'black'; ctx.beginPath(); ctx.arc(0, -5, 3, 0, Math.PI*2); ctx.fill();
-                // 触手
-                ctx.strokeStyle = '#ef5350'; ctx.lineWidth=3;
-                for(let i=0; i<4; i++) {
-                    ctx.beginPath(); ctx.moveTo(0, 10); 
-                    ctx.quadraticCurveTo(Math.random()*20-10, 25, Math.random()*30-15, 30); ctx.stroke();
-                }
-            } else if (type === 'turtle') {
-                // 绿色荆棘龟
-                ctx.fillStyle = '#66bb6a';
-                ctx.beginPath(); ctx.arc(0, 5, 15, Math.PI, 0); ctx.fill(); // 壳
-                ctx.strokeStyle = '#1b5e20'; ctx.lineWidth = 2; ctx.stroke();
-                // 刺
-                ctx.fillStyle = '#555';
-                ctx.beginPath(); ctx.moveTo(-10, -5); ctx.lineTo(-12, -15); ctx.lineTo(-5, -8); ctx.fill();
-                ctx.beginPath(); ctx.moveTo(0, -10); ctx.lineTo(0, -20); ctx.lineTo(5, -10); ctx.fill();
-                ctx.beginPath(); ctx.moveTo(10, -5); ctx.lineTo(12, -15); ctx.lineTo(5, -8); ctx.fill();
-                // 头
-                ctx.fillStyle = '#81c784'; ctx.beginPath(); ctx.arc(-18, 5, 8, 0, Math.PI*2); ctx.fill();
-                ctx.fillStyle = 'black'; ctx.beginPath(); ctx.arc(-20, 3, 2, 0, Math.PI*2); ctx.fill();
-            } else if (type === 'turret') {
-                // 灰色炮台
-                ctx.fillStyle = '#78909c';
-                ctx.fillRect(-15, 0, 30, 15);
-                Art.scribbleRect(-15, 0, 30, 15, '#78909c', '#37474f');
-                // 炮管
-                ctx.fillStyle = '#37474f';
-                ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(-15, -15); ctx.lineTo(15, -15); ctx.fill();
-                ctx.fillStyle = 'red'; ctx.beginPath(); ctx.arc(0, -5, 4, 0, Math.PI*2); ctx.fill(); // 核心
-            }
-            ctx.restore();
-        },
-        drawBgDoodle: (type, x, y, size) => {
-            // 背景涂鸦函数保留但不再调用生成
-            ctx.save(); ctx.translate(x, y); ctx.rotate(Math.random()*Math.PI);
-            ctx.strokeStyle = 'rgba(0,0,0,0.06)'; ctx.lineWidth = 2;
-            if (type === 'math') {
-                ctx.font = size + 'px "Gochi Hand"'; ctx.fillStyle = 'rgba(0,0,0,0.06)';
-                const f = ['E=mc²', 'x+y=z', '√2', 'π', 'sin(x)', 'H₂O'];
-                ctx.fillText(f[Math.floor(Math.random()*f.length)], 0, 0);
-            } 
-            ctx.restore();
+const INITIAL_BOARD = [
+    -1, -2, -3, -4, -5, -4, -3, -2, -1,
+    0, 0, 0, 0, 0, 0, 0, 0, 0,
+    0, -6, 0, 0, 0, 0, 0, -6, 0,
+    -7, 0, -7, 0, -7, 0, -7, 0, -7,
+    0, 0, 0, 0, 0, 0, 0, 0, 0,
+    0, 0, 0, 0, 0, 0, 0, 0, 0,
+    7, 0, 7, 0, 7, 0, 7, 0, 7,
+    0, 6, 0, 0, 0, 0, 0, 6, 0,
+    0, 0, 0, 0, 0, 0, 0, 0, 0,
+    1, 2, 3, 4, 5, 4, 3, 2, 1
+];
+
+let board = [...INITIAL_BOARD];
+let turn = 1;
+let gameRunning = false;
+let playerColor = 1;
+let selectedPiece = null;
+let lastMove = null;
+let isAiThinking = false;
+let moveCount = 0;
+let lastSpeechTurn = -999; 
+
+const canvas = document.getElementById('game-board');
+const ctx = canvas.getContext('2d');
+
+function rc2idx(r, c) { return r * 9 + c; }
+function idx2rc(idx) { return { r: Math.floor(idx / 9), c: idx % 9 }; }
+function getPiece(b, r, c) { return (r<0||r>=10||c<0||c>=9) ? null : b[rc2idx(r,c)]; }
+
+function evaluateBoard(b) {
+    let score = 0;
+    for(let i=0; i<90; i++) {
+        const p = b[i];
+        if(!p || p === 0) continue;
+        let val = PIECE_VALUES[p] || 0;
+        if (p === 7) { 
+            const r = Math.floor(i/9);
+            if (r < 5) val += 30; if (r < 2) val += 20; 
+        } else if (p === -7) { 
+            const r = Math.floor(i/9);
+            if (r > 4) val += 30; if (r > 7) val += 20; 
         }
-    };
-
-    // --- 游戏配置 ---
-    let width, height;
-    const DEFAULT_CONFIG = {
-        gravity: 0.35, jumpForce: -11.5, moveSpeed: 6,
-        platformWidth: 75, platformHeight: 18,
-        buffThreshold: 1500, maxLives: 3
-    };
-
-    let gameState = {
-        state: 'PLAYING', score: 0, lastBuffScore: 0, highScore: 0,
-        cameraY: 0, activeBuffs: [], config: { ...DEFAULT_CONFIG },
-        lives: 3, bgDoodles: [], 
-        freezeMovingPlatforms: false, nextSpringsCount: 0,
-        invincibleTimer: 0
-    };
-
-    function resize() {
-        width = container.clientWidth; height = container.clientHeight;
-        canvas.width = width; canvas.height = height;
-        generateBgDoodles();
+        score += (p > 0) ? val : -val;
     }
-    function generateBgDoodles() {
-        gameState.bgDoodles = [];
-        // 已删除所有背景数学公式的生成逻辑
-    }
-    window.addEventListener('resize', resize);
+    return score;
+}
 
-    // --- 输入控制 ---
-    let keys = { left: false, right: false, shoot: false };
+function getCurrentScore() {
+    return evaluateBoard(board);
+}
+
+function generateMoves(b, side) {
+    const moves = [];
+    let myKingPos = -1, oppKingPos = -1;
+    for(let r=0; r<10; r++) {
+        for(let c=0; c<9; c++) {
+            const p = b[rc2idx(r,c)];
+            if(p === 5) { if(side===1) myKingPos = rc2idx(r,c); else oppKingPos = rc2idx(r,c); }
+            if(p === -5) { if(side===-1) myKingPos = rc2idx(r,c); else oppKingPos = rc2idx(r,c); }
+            if(p && ((side===1 && p>0) || (side===-1 && p<0))) {
+                const type = Math.abs(p);
+                if(type===1 || type===6) genLineMoves(b, r, c, p, moves);
+                else if(type===2) genKnightMoves(b, r, c, p, moves);
+                else if(type===3) genBishopMoves(b, r, c, p, moves);
+                else if(type===4) genAdvisorMoves(b, r, c, p, moves);
+                else if(type===5) genKingMoves(b, r, c, p, moves);
+                else if(type===7) genPawnMoves(b, r, c, p, moves);
+            }
+        }
+    }
+    if(myKingPos !== -1 && oppKingPos !== -1) {
+        const k1 = idx2rc(myKingPos), k2 = idx2rc(oppKingPos);
+        if(k1.c === k2.c) { 
+            let obstacle = 0;
+            const minR = Math.min(k1.r, k2.r), maxR = Math.max(k1.r, k2.r);
+            for(let r = minR + 1; r < maxR; r++) { if(b[rc2idx(r, k1.c)] !== 0) { obstacle++; break; } }
+            if(obstacle === 0) moves.push({from: myKingPos, to: oppKingPos});
+        }
+    }
+    return moves;
+}
+
+function genLineMoves(b, r, c, p, moves) {
+    const dirs = [[0,1], [0,-1], [1,0], [-1,0]]; const isCannon = Math.abs(p)===6;
+    for(let d of dirs) { for(let k=1; k<10; k++) {
+        const nr=r+d[0]*k, nc=c+d[1]*k; if(nr<0||nr>=10||nc<0||nc>=9) break;
+        const t=b[rc2idx(nr,nc)];
+        if(!t||t===0) moves.push({from:rc2idx(r,c),to:rc2idx(nr,nc)});
+        else { if(!isCannon){ if(t*p<0) moves.push({from:rc2idx(r,c),to:rc2idx(nr,nc)}); } 
+        else { for(let m=k+1; m<10; m++) { const rr=r+d[0]*m, cc=c+d[1]*m; if(rr<0||rr>=10||cc<0||cc>=9) break; const t2=b[rc2idx(rr,cc)]; if(t2&&t2!==0){ if(t2*p<0) moves.push({from:rc2idx(r,c),to:rc2idx(rr,cc)}); break; } } } break; }
+    }}
+}
+function genKnightMoves(b, r, c, p, moves) {
+    const jumps=[[-2,-1],[-2,1],[2,-1],[2,1],[-1,-2],[-1,2],[1,-2],[1,2]];
+    for(let j of jumps) { const nr=r+j[0], nc=c+j[1]; if(nr>=0&&nr<10&&nc>=0&&nc<9) {
+        const lr=r+(Math.abs(j[0])===2?Math.sign(j[0]):0), lc=c+(Math.abs(j[1])===2?Math.sign(j[1]):0);
+        if(!b[rc2idx(lr,lc)]||b[rc2idx(lr,lc)]===0) { const t=b[rc2idx(nr,nc)]; if(!t||t===0||t*p<0) moves.push({from:rc2idx(r,c),to:rc2idx(nr,nc)}); }
+    }}
+}
+function genPawnMoves(b, r, c, p, moves) {
+    const side=p>0?1:-1; const fw=r+(side===1?-1:1);
+    if(fw>=0&&fw<10) { const t=b[rc2idx(fw,c)]; if(!t||t===0||t*p<0) moves.push({from:rc2idx(r,c),to:rc2idx(fw,c)}); }
+    const river=(side===1&&r<5)||(side===-1&&r>4);
+    if(river) { [[0,1],[0,-1]].forEach(d=>{ const nc=c+d[1]; if(nc>=0&&nc<9){ const t=b[rc2idx(r,nc)]; if(!t||t===0||t*p<0) moves.push({from:rc2idx(r,c),to:rc2idx(r,nc)}); } }); }
+}
+function genBishopMoves(b,r,c,p,moves) {
+    [[2,2],[2,-2],[-2,2],[-2,-2]].forEach(d=>{ const nr=r+d[0], nc=c+d[1], er=r+d[0]/2, ec=c+d[1]/2;
+    if(nr>=0&&nr<10&&nc>=0&&nc<9&&(!b[rc2idx(er,ec)]||b[rc2idx(er,ec)]===0)) { if((p>0&&nr>4)||(p<0&&nr<5)) { const t=b[rc2idx(nr,nc)]; if(!t||t===0||t*p<0) moves.push({from:rc2idx(r,c),to:rc2idx(nr,nc)}); } } });
+}
+function genAdvisorMoves(b,r,c,p,moves) {
+    [[1,1],[1,-1],[-1,1],[-1,-1]].forEach(d=>{ const nr=r+d[0], nc=c+d[1]; if(nc>=3&&nc<=5) { if((p>0&&nr>=7)||(p<0&&nr<=2)) { const t=b[rc2idx(nr,nc)]; if(!t||t===0||t*p<0) moves.push({from:rc2idx(r,c),to:rc2idx(nr,nc)}); } } });
+}
+function genKingMoves(b,r,c,p,moves) {
+    [[0,1],[0,-1],[1,0],[-1,0]].forEach(d=>{ const nr=r+d[0], nc=c+d[1]; if(nc>=3&&nc<=5) { if((p>0&&nr>=7)||(p<0&&nr<=2)) { const t=b[rc2idx(nr,nc)]; if(!t||t===0||t*p<0) moves.push({from:rc2idx(r,c),to:rc2idx(nr,nc)}); } } });
+}
+
+function alphaBeta(b, depth, alpha, beta, isMax) {
+    let redKing = false, blackKing = false;
+    for(let i=0; i<90; i++) { if(b[i]===5) redKing=true; if(b[i]===-5) blackKing=true; }
+    if (!redKing) return -100000 + depth; if (!blackKing) return 100000 - depth;
+    if (depth === 0) return evaluateBoard(b);
+
+    const side = isMax ? 1 : -1;
+    const moves = generateMoves(b, side);
+    if (moves.length === 0) return isMax ? -100000 : 100000;
+
+    moves.sort((a,b) => {
+        const valA = Math.abs(b[a.to]||0) - Math.abs(b[a.from]||0);
+        const valB = Math.abs(b[b.to]||0) - Math.abs(b[b.from]||0);
+        return valB - valA;
+    });
+
+    if (isMax) {
+        let maxEval = -Infinity;
+        for (let m of moves) {
+            const prev = b[m.to]; b[m.to] = b[m.from]; b[m.from] = 0;
+            const ev = alphaBeta(b, depth - 1, alpha, beta, false);
+            b[m.from] = b[m.to]; b[m.to] = prev;
+            maxEval = Math.max(maxEval, ev);
+            alpha = Math.max(alpha, ev);
+            if (beta <= alpha) break;
+        }
+        return maxEval;
+    } else {
+        let minEval = Infinity;
+        for (let m of moves) {
+            const prev = b[m.to]; b[m.to] = b[m.from]; b[m.from] = 0;
+            const ev = alphaBeta(b, depth - 1, alpha, beta, true);
+            b[m.from] = b[m.to]; b[m.to] = prev;
+            minEval = Math.min(minEval, ev);
+            beta = Math.min(beta, ev);
+            if (beta <= alpha) break;
+        }
+        return minEval;
+    }
+}
+
+function isKingCapturedImmediately(b, side) {
+    const oppMoves = generateMoves(b, -side);
+    const myKingVal = side === 1 ? 5 : -5;
+    for(let m of oppMoves) { if(b[m.to] === myKingVal) return true; }
+    return false;
+}
+
+// 辅助：获取所有安全步（不仅能走，走完还不会被将军）
+function getSafeMoves(b, side) {
+    const moves = generateMoves(b, side);
+    const safeMoves = [];
+    for(let m of moves) {
+        const prev = b[m.to];
+        b[m.to] = b[m.from]; b[m.from] = 0;
+        if(!isKingCapturedImmediately(b, side)) safeMoves.push(m);
+        b[m.from] = b[m.to]; b[m.to] = prev;
+    }
+    return safeMoves;
+}
+
+// AI 思考入口
+function makeAiMove() {
+    isAiThinking = true;
+    updateStatus("AI 思考中...");
     
-    window.addEventListener('keydown', (e) => {
-        if (e.code === 'ArrowLeft') keys.left = true;
-        if (e.code === 'ArrowRight') keys.right = true;
-        if (e.code === 'Space' || e.code === 'ArrowUp') fireBullet();
-    });
-    window.addEventListener('keyup', (e) => {
-        if (e.code === 'ArrowLeft') keys.left = false;
-        if (e.code === 'ArrowRight') keys.right = false;
-    });
+    if (Math.random() < 0.05 && (moveCount - lastSpeechTurn) > 3) aiReact("idle", null);
 
-    // 手机触摸控制
-    container.addEventListener('touchstart', (e) => {
-        if(gameState.state !== 'PLAYING') return;
-        e.preventDefault();
-        const touch = e.touches[0];
-        const rect = container.getBoundingClientRect();
-        const x = touch.clientX - rect.left;
-        const y = touch.clientY - rect.top;
+    setTimeout(() => {
+        const depth = parseInt(document.getElementById('sel-depth').value);
+        
+        // 1. 生成所有走法
+        const allMoves = generateMoves(board, turn);
+        
+        // 2. 【最高优先级】检查是否有直接吃帅/将的棋 (一击必杀)
+        const oppKingVal = turn === 1 ? -5 : 5; 
+        const killMove = allMoves.find(m => board[m.to] === oppKingVal);
+        
+        let bestMove = null;
 
-        // 上半部分射击，下半部分移动
-        if (y < height * 0.4) {
-            fireBullet();
+        if (killMove) {
+            bestMove = killMove; // 发现绝杀，直接走，不搜索
         } else {
-            if (x < width / 2) { keys.left = true; keys.right = false; } 
-            else { keys.right = true; keys.left = false; }
-        }
-    }, {passive: false});
+            // 3. 常规搜索：先过滤掉自杀步
+            const candidates = [];
+            for(let m of allMoves) {
+                const prev = board[m.to];
+                board[m.to] = board[m.from]; board[m.from] = 0;
+                if(!isKingCapturedImmediately(board, turn)) candidates.push(m);
+                board[m.from] = board[m.to]; board[m.to] = prev;
+            }
 
-    container.addEventListener('touchend', (e) => {
-        e.preventDefault();
-        keys.left = false; keys.right = false;
-    });
+            let bestVal = turn === 1 ? -Infinity : Infinity;
+            candidates.sort(() => Math.random() - 0.5);
 
-    // --- 战斗实体类 ---
-    class Bullet {
-        constructor(x, y, angle) {
-            this.x = x; this.y = y; this.r = 4;
-            this.speed = 12;
-            this.vx = Math.sin(angle) * this.speed;
-            this.vy = -Math.cos(angle) * this.speed;
-            this.active = true;
-        }
-        update() {
-            this.x += this.vx; this.y += this.vy;
-            if(this.y < -50 || this.x < -50 || this.x > width+50) this.active = false;
-        }
-        draw() {
-            ctx.fillStyle = '#333'; ctx.beginPath(); ctx.arc(this.x, this.y, this.r, 0, Math.PI*2); ctx.fill();
-            // 拖尾
-            ctx.beginPath(); ctx.strokeStyle = 'rgba(0,0,0,0.2)'; ctx.lineWidth=2;
-            ctx.moveTo(this.x, this.y); ctx.lineTo(this.x - this.vx*1.5, this.y - this.vy*1.5); ctx.stroke();
-        }
-    }
-
-    class Monster {
-        constructor(x, y, type) {
-            this.x = x; this.y = y; this.type = type;
-            this.w = 40; this.h = 40;
-            this.vx = Math.random() > 0.5 ? 1.5 : -1.5;
-            this.vy = 0;
-            this.hp = (type === 'turtle' || type === 'turret') ? 2 : 1;
-            this.active = true;
-            this.shootTimer = 0;
-        }
-        update() {
-            // 基本移动
-            if (this.type === 'basic' || this.type === 'turtle') {
-                this.x += this.vx;
-                if (this.x <= 0 || this.x + this.w >= width) this.vx *= -1;
-            } else if (this.type === 'tracker') {
-                let dx = (doodler.x + doodler.width/2) - (this.x + this.w/2);
-                let dy = (doodler.y + doodler.height/2) - (this.y + this.h/2);
-                let dist = Math.sqrt(dx*dx + dy*dy);
-                if (dist < 300) { // 靠近才追踪
-                    this.x += (dx/dist) * 1.5;
-                    this.y += (dy/dist) * 1.5;
-                }
-            } else if (this.type === 'turret') {
-                this.shootTimer++;
-                if (this.shootTimer > 180) { // 每3秒射击
-                    this.shootTimer = 0;
-                    fireEnemyProjectile(this.x + this.w/2, this.y + this.h/2);
-                }
+            for(let m of candidates) {
+                const prev = board[m.to]; board[m.to] = board[m.from]; board[m.from] = 0;
+                const val = alphaBeta(board, depth - 1, -Infinity, Infinity, turn === -1);
+                board[m.from] = board[m.to]; board[m.to] = prev;
+                if (turn === 1) { if (val > bestVal) { bestVal = val; bestMove = m; } } 
+                else { if (val < bestVal) { bestVal = val; bestMove = m; } }
             }
         }
-        draw() {
-            if(!this.active) return;
-            Art.drawMonster(this.type, this.x, this.y, this.w, this.h, this.vx > 0);
-            // 显示血条如果>1
-            if (this.hp > 1) {
-                ctx.fillStyle = 'red'; ctx.fillRect(this.x, this.y - 8, this.w, 4);
-                ctx.fillStyle = '#00e676'; ctx.fillRect(this.x, this.y - 8, this.w * (this.hp/2), 4);
-            }
-        }
-    }
 
-    class EnemyProjectile {
-        constructor(x, y) {
-            this.x = x; this.y = y; this.r = 5;
-            let dx = (doodler.x + doodler.width/2) - x;
-            let dy = (doodler.y + doodler.height/2) - y;
-            let dist = Math.sqrt(dx*dx + dy*dy);
-            this.vx = (dx/dist) * 5;
-            this.vy = (dy/dist) * 5;
-            this.active = true;
-        }
-        update() { this.x += this.vx; this.y += this.vy; if(this.y > height+50) this.active = false; }
-        draw() {
-            ctx.fillStyle = '#d32f2f'; ctx.beginPath(); ctx.arc(this.x, this.y, this.r, 0, Math.PI*2); ctx.fill();
-            ctx.strokeStyle = '#fff'; ctx.lineWidth=1; ctx.stroke();
-        }
-    }
-
-    // --- Buff 定义 ---
-    const Buffs = [
-        { id: 'vampire', title: '吸血鬼', desc: '击杀怪物 100% 回复 1 生命。(唯一)', icon: '🧛', apply: () => gameState.activeBuffs.push('vampire') },
-        { id: 'feather', title: '羽毛轻功', desc: '重力降低 10%。', icon: '🪶', apply: () => gameState.config.gravity *= 0.9 },
-        { id: 'spring_shoes', title: '强力鞋', desc: '跳跃高度增加 8%。', icon: '👟', apply: () => gameState.config.jumpForce *= 1.08 },
-        { id: 'concrete', title: '混凝土咒', desc: '修复屏幕上所有易碎平台。', icon: '🏗️', apply: () => { 
-            let c=0; platforms.forEach(p=>{if(p.type==='fragile'){p.type='normal';c++;}});
-            gameState.activeBuffs.push(`修复${c}平台`); 
-        }},
-        { id: 'time_freeze', title: '时间冻结', desc: '冻结移动平台和怪物 10 秒。', icon: '❄️', apply: () => {
-            gameState.freezeMovingPlatforms = true;
-            setTimeout(() => gameState.freezeMovingPlatforms = false, 10000);
-            gameState.activeBuffs.push('冻结');
-        }},
-        { id: 'safety_net', title: '复活十字章', desc: '抵消一次跌落死亡。', icon: '⛑️', apply: () => { gameState.hasSafetyNet = true; gameState.activeBuffs.push('复活章'); } },
-        { id: 'super_springs', title: '弹簧雨', desc: '接下来的 10 个平台带弹簧。', icon: '🌀', apply: () => { gameState.nextSpringsCount = 10; gameState.activeBuffs.push('弹簧雨'); } }
-    ];
-
-    // --- 游戏对象 ---
-    let doodler = {
-        x: 0, y: 0, width: 50, height: 50, vx: 0, vy: 0, facingRight: true, shootCooldown: 0,
-        draw: function() {
-            ctx.save();
-            ctx.translate(this.x + this.width/2, this.y + this.height/2);
-            // 受击闪烁
-            if (gameState.invincibleTimer > 0 && Math.floor(Date.now() / 100) % 2 === 0) ctx.globalAlpha = 0.5;
+        if (bestMove) {
+            const captured = board[bestMove.to];
+            const pieceMoved = board[bestMove.from];
             
-            ctx.scale(this.facingRight ? 1 : -1, 1);
-            // 挤压动画
-            let sY = 1 + (Math.abs(this.vy)*0.02); let sX = 1 - (Math.abs(this.vy)*0.02);
-            ctx.scale(sX, sY);
-
-            // 身体
-            ctx.fillStyle = '#9ccc65'; ctx.beginPath();
-            ctx.moveTo(-15, -20); ctx.bezierCurveTo(-25, -20, -25, 20, -10, 20);
-            ctx.bezierCurveTo(10, 20, 25, 10, 25, -5); ctx.bezierCurveTo(25, -25, 0, -25, -15, -20); ctx.fill();
-            ctx.strokeStyle = '#33691e'; ctx.lineWidth = 3; ctx.stroke();
-
-            // 鼻子(枪)
-            ctx.fillStyle = '#8bc34a'; ctx.beginPath();
-            if (this.shootCooldown > 5) {
-                // 射击状态：鼻子向上
-                ctx.moveTo(10, -15); 
-                ctx.quadraticCurveTo(12, -35, 0, -35); // 鼻尖向上
-                ctx.quadraticCurveTo(-12, -35, -10, -15); 
-            } else {
-                // 正常状态：鼻子向前
-                ctx.moveTo(15, -10); 
-                ctx.quadraticCurveTo(35, -12, 35, -5); 
-                ctx.quadraticCurveTo(35, 5, 15, 0);
-            }
-            ctx.fill(); ctx.stroke();
-
-            // 眼睛
-            ctx.fillStyle='white'; ctx.beginPath(); ctx.arc(5, -8, 8, 0, Math.PI*2); ctx.fill(); ctx.stroke();
-            ctx.fillStyle='black'; ctx.beginPath(); ctx.arc(7, -8, 2.5, 0, Math.PI*2); ctx.fill();
-
-            // 腿
-            ctx.strokeStyle = '#33691e'; ctx.lineWidth = 3; let legY = (this.vy < 0) ? -5 : 5;
-            ctx.beginPath(); ctx.moveTo(-10, 15); ctx.quadraticCurveTo(-15, 20+legY, -18, 22+legY); ctx.stroke();
-            ctx.beginPath(); ctx.moveTo(5, 15); ctx.quadraticCurveTo(10, 22+legY, 12, 24+legY); ctx.stroke();
-
-            ctx.restore();
-        },
-        update: function() {
-            if (keys.left) { this.vx = -gameState.config.moveSpeed; this.facingRight = false; }
-            else if (keys.right) { this.vx = gameState.config.moveSpeed; this.facingRight = true; }
-            else { this.vx = 0; }
+            executeMove(bestMove);
             
-            this.x += this.vx;
-            if(this.x < -this.width/2) this.x = width - this.width/2;
-            if(this.x > width - this.width/2) this.x = -this.width/2;
-
-            this.vy += gameState.config.gravity;
-            this.y += this.vy;
-            if(this.shootCooldown > 0) this.shootCooldown--;
-            if(gameState.invincibleTimer > 0) gameState.invincibleTimer--;
-        }
-    };
-
-    let platforms = [], monsters = [], bullets = [], enemyProjectiles = [];
-    let animationId;
-
-    class Platform {
-        constructor(x, y, type='normal', hasSpring=false) {
-            this.x = x; this.y = y;
-            this.w = Math.max(40, gameState.config.platformWidth - Math.min(gameState.score/2000, 15));
-            this.h = gameState.config.platformHeight;
-            this.type = type; 
-            this.vx = (type==='moving' && !gameState.freezeMovingPlatforms) ? (Math.random()>0.5?1.5:-1.5) : 0;
-            this.hasSpring = hasSpring;
-        }
-        draw() {
-            if(this.broken) return;
-            let c = this.type==='moving'?'#42a5f5':(this.type==='fragile'?'#d7ccc8':'#8bc34a');
-            let sc = this.type==='moving'?'#0d47a1':(this.type==='fragile'?'#5d4037':'#33691e');
-            Art.scribbleRect(this.x, this.y, this.w, this.h, c, sc);
-            if(this.type==='moving') { Art.drawCloud(this.x-10, this.y+5, 20, '#fff'); Art.drawCloud(this.x+this.w-10, this.y+5, 20, '#fff'); }
-            if(this.type==='fragile') { ctx.strokeStyle=sc; ctx.beginPath(); ctx.moveTo(this.x+this.w*0.3,this.y); ctx.lineTo(this.x+this.w*0.5,this.y+this.h); ctx.stroke(); }
-            if(this.hasSpring) Art.drawSpring(this.x+this.w/2, this.y);
-        }
-        update() { 
-            if(this.type==='moving' && !gameState.freezeMovingPlatforms) {
-                this.x += this.vx;
-                if(this.x <= 0 || this.x+this.w >= width) this.vx *= -1;
-            }
-        }
-    }
-
-    // --- 核心逻辑 ---
-    function initGame() {
-        resize();
-        let storedHigh = parseInt(localStorage.getItem('doodleJumpHighScore')) || 0;
-        gameState = { 
-            ...gameState, 
-            state: 'PLAYING', 
-            score: 0, 
-            highScore: storedHigh,
-            lastBuffScore: 0, 
-            lives: 3, 
-            activeBuffs: [], 
-            hasSafetyNet: false, 
-            invincibleTimer: 0 
-        };
-        gameState.config = { ...DEFAULT_CONFIG };
-        
-        doodler.x = width/2 - 25; doodler.y = height - 200; doodler.vx = 0; doodler.vy = 0;
-        platforms = []; monsters = []; bullets = []; enemyProjectiles = [];
-        
-        for(let i=0; i<height/60; i++) {
-            if(i===0) platforms.push(new Platform(width/2-35, height-80, 'normal'));
-            else generateObject(height-80-i*70); // 初始生成间距降低到 70
-        }
-        
-        updateUI();
-        gameOverScreen.style.display = 'none';
-        buffScreen.style.display = 'none';
-        cancelAnimationFrame(animationId);
-        loop();
-    }
-
-    function generateObject(y) {
-        // 生成平台
-        let type = 'normal';
-        let diff = Math.min(gameState.score/5000, 0.45);
-        if(Math.random()<diff && gameState.score>500) type='moving';
-        else if(Math.random()<diff*0.6 && gameState.score>1000) type='fragile';
-        
-        let hasSpring = (gameState.nextSpringsCount>0 || (type==='normal' && Math.random()<0.05));
-        if(gameState.nextSpringsCount>0) gameState.nextSpringsCount--;
-        
-        let p = new Platform(Math.random()*(width-70), y, type, hasSpring);
-        platforms.push(p);
-
-        // 生成怪物 (依附于平台上方或空中)
-        if (type !== 'fragile' && Math.random() < 0.08 && gameState.score > 300) {
-            let mType = 'basic';
-            let roll = Math.random();
-            if (gameState.score > 2000 && roll < 0.3) mType = 'turret';
-            else if (gameState.score > 1500 && roll < 0.5) mType = 'tracker';
-            else if (gameState.score > 800 && roll < 0.7) mType = 'turtle';
-
-            // 炮台必须在平台上
-            let mx = mType==='turret' ? p.x + 10 : Math.random()*(width-40);
-            let my = mType==='turret' ? p.y - 40 : y - 50 - Math.random()*50;
-            monsters.push(new Monster(mx, my, mType));
-        }
-    }
-
-    function fireBullet() {
-        if (doodler.shootCooldown > 0) return;
-        // 修改子弹发射位置，从上方发射
-        bullets.push(new Bullet(doodler.x + doodler.width/2, doodler.y - 10, 0));
-        doodler.shootCooldown = 15;
-    }
-
-    function fireEnemyProjectile(x, y) {
-        enemyProjectiles.push(new EnemyProjectile(x, y));
-    }
-
-    function updateUI() {
-        scoreElement.innerText = gameState.score;
-        highScoreElement.innerText = "最高: " + gameState.highScore;
-        let hearts = '';
-        for(let i=0; i<gameState.lives; i++) hearts += '❤️';
-        heartsContainer.innerText = hearts;
-        let next = Math.max(0, (gameState.lastBuffScore + gameState.config.buffThreshold) - gameState.score);
-        buffIndicator.innerText = `距离奖励: ${next}`;
-    }
-
-    function updateHighScore() {
-        if (gameState.score > gameState.highScore) {
-            gameState.highScore = gameState.score;
-            localStorage.setItem('doodleJumpHighScore', gameState.highScore);
-            updateUI();
-        }
-    }
-
-    function takeDamage() {
-        if(gameState.invincibleTimer > 0) return;
-        gameState.lives--;
-        gameState.invincibleTimer = 120; // 2秒无敌
-        updateUI();
-        if(gameState.lives <= 0) gameOver();
-    }
-
-    function heal() {
-        if(gameState.lives < gameState.config.maxLives) {
-            gameState.lives++;
-            updateUI();
-            // 治疗特效
-            ctx.save(); ctx.fillStyle='rgba(0,255,0,0.3)'; ctx.fillRect(0,0,width,height); ctx.restore();
-        }
-    }
-
-    function loop() {
-        if (gameState.state !== 'PLAYING') return;
-        ctx.clearRect(0, 0, width, height);
-
-        // 背景
-        ctx.save();
-        gameState.bgDoodles.forEach(d => {
-            Art.drawBgDoodle(d.type, d.x, (d.y + gameState.score*0.2)%height, d.size);
-        });
-        ctx.restore();
-
-        // 更新实体
-        doodler.update();
-        platforms.forEach(p => { p.update(); p.draw(); });
-        
-        bullets.forEach(b => { b.update(); b.draw(); });
-        bullets = bullets.filter(b => b.active);
-
-        enemyProjectiles.forEach(p => { p.update(); p.draw(); });
-        enemyProjectiles = enemyProjectiles.filter(p => p.active);
-
-        monsters.forEach(m => { m.update(); m.draw(); });
-        monsters = monsters.filter(m => m.active);
-
-        // --- 碰撞检测 ---
-        
-        // 1. 主角 vs 平台
-        if (doodler.vy > 0) {
-            platforms.forEach(p => {
-                if (!p.broken && 
-                    doodler.x + doodler.width*0.2 < p.x + p.w &&
-                    doodler.x + doodler.width*0.8 > p.x &&
-                    doodler.y + doodler.height > p.y &&
-                    doodler.y + doodler.height < p.y + p.h + doodler.vy + 2) {
-                    
-                    if (p.type === 'fragile') {
-                        p.broken = true;
-                        // 易碎平台现在给一次跳跃
-                        doodler.vy = gameState.config.jumpForce;
-                    } else {
-                        doodler.vy = p.hasSpring ? gameState.config.jumpForce * 1.5 : gameState.config.jumpForce;
-                    }
-                }
-            });
-        }
-
-        // 2. 主角 vs 怪物
-        monsters.forEach(m => {
-            if (doodler.x < m.x + m.w && doodler.x + doodler.width > m.x &&
-                doodler.y < m.y + m.h && doodler.y + doodler.height > m.y) {
-                
-                // 踩踏判定：下落中且在怪物上方
-                let isJumpKill = doodler.vy > 0 && doodler.y + doodler.height < m.y + m.h * 0.5;
-                
-                if (isJumpKill && m.type !== 'turtle' && m.type !== 'tracker') { // 乌龟和追踪球不能踩
-                    m.active = false;
-                    doodler.vy = gameState.config.jumpForce; // 踩死跳起
-                    if(gameState.activeBuffs.includes('vampire')) heal();
+            // 检查玩家是否无路可走（AI刚走完，现在turn是玩家）
+            // 注意：如果executeMove导致游戏结束（比如吃了帅），gameRunning会变false，下面的逻辑就不会跑，符合预期
+            if(gameRunning) {
+                const playerSafeMoves = getSafeMoves(board, turn);
+                if (playerSafeMoves.length === 0) {
+                    gameRunning = false;
+                    const winner = playerColor === 1 ? "黑方" : "红方"; // AI 赢
+                    showGameOverModal(winner);
+                    aiReact("win", null);
                 } else {
-                    takeDamage();
-                }
-            }
-        });
-
-        // 3. 子弹 vs 怪物
-        bullets.forEach(b => {
-            monsters.forEach(m => {
-                if (b.x > m.x && b.x < m.x + m.w && b.y > m.y && b.y < m.y + m.h) {
-                    b.active = false;
-                    m.hp--;
-                    if(m.hp <= 0) {
-                        m.active = false;
-                        if(gameState.activeBuffs.includes('vampire')) heal();
+                    // 正常对局反应
+                    if(captured !== 0) {
+                        aiReact("capture", { move: bestMove, piece: pieceMoved, captured: captured });
+                    } else if(isKingCapturedImmediately(board, -turn)) {
+                        aiReact("check", { move: bestMove, piece: pieceMoved });
                     }
                 }
-            });
-        });
-
-        // 4. 敌方子弹 vs 主角
-        enemyProjectiles.forEach(p => {
-            let dx = (doodler.x + doodler.width/2) - p.x;
-            let dy = (doodler.y + doodler.height/2) - p.y;
-            if (Math.sqrt(dx*dx + dy*dy) < 25) { // 简单距离判定
-                p.active = false;
-                takeDamage();
             }
+        } else {
+            // AI 无路可走
+            gameRunning = false;
+            const winner = playerColor === 1 ? "红方" : "黑方"; // 玩家赢
+            showGameOverModal(winner);
+            aiReact("lose", null);
+        }
+        
+        isAiThinking = false;
+        if(gameRunning) updateStatus("轮到玩家");
+    }, 50);
+}
+
+// --- DeepSeek 反应系统 ---
+
+async function aiReact(type, contextData) {
+    // 胜负或将军是重大事件，无视冷却
+    const isMajorEvent = type === 'win' || type === 'lose' || type === 'check' || 
+                         (contextData && contextData.captured && Math.abs(contextData.captured) <= 2);
+    
+    // 游戏结束必须说话
+    if (!gameRunning && type !== 'win' && type !== 'lose') return; 
+    
+    // 冷却检查
+    if (!isMajorEvent && (moveCount - lastSpeechTurn) < 3) {
+        console.log("冷却中");
+        return; 
+    }
+    
+    lastSpeechTurn = moveCount;
+
+    let detailedContext = "";
+    const score = getCurrentScore(); 
+    const aiScore = playerColor === 1 ? -score : score; 
+    const status = aiScore > 200 ? "AI优势很大" : (aiScore < -200 ? "AI劣势明显" : "局势胶着");
+
+    if (type === "capture" && contextData) {
+        const myPiece = PIECE_NAMES[contextData.piece];
+        const oppPiece = PIECE_NAMES[contextData.captured];
+        detailedContext = `AI用【${myPiece}】吃掉了玩家的【${oppPiece}】。当前${status}。`;
+    } else if (type === "player_capture" && contextData) {
+        const oppPiece = PIECE_NAMES[contextData.piece];
+        const myPiece = PIECE_NAMES[contextData.captured];
+        detailedContext = `玩家用【${oppPiece}】吃掉了AI的【${myPiece}】。当前${status}。`;
+    } else if (type === "check") {
+        detailedContext = "AI走了一步棋，正在将军！";
+    } else if (type === "player_check") {
+        detailedContext = "玩家走了一步棋，正在将军AI！";
+    } else if (type === "idle") {
+        detailedContext = `双方走了几步平稳棋。当前${status}。`;
+    } else if (type === "lose") {
+        detailedContext = "AI输了。";
+    } else if (type === "win") {
+        detailedContext = "AI赢了。";
+    }
+
+    const prompt = `你现在扮演一位“公园下棋大爷”，性格极度傲娇、毒舌、喜欢搞人心态、嘴硬、输不起。
+    
+【战况播报】：${detailedContext}
+
+请根据【战况播报】说一句符合人设的话。
+要求：
+1. 必须结合具体的战况。
+2. 赢了狂，输了赖，吃子嘲讽，被吃子说这是陷阱（死鸭子嘴硬）。
+3. 限制 30 字以内。不要出现“战况播报”四个字。`;
+
+    try {
+        const response = await fetch(API_URL, {
+            method: "POST",
+            headers: { "Content-Type": "application/json", "Authorization": `Bearer ${API_KEY}` },
+            body: JSON.stringify({ model: "deepseek-v3.2", messages: [{ role: "user", content: prompt }] })
         });
+        const data = await response.json();
+        addChatMsg("ai", data.choices[0].message.content);
+    } catch (e) {
+        console.error("AI 沉默", e);
+    }
+}
 
-        // --- 相机移动 ---
-        if (doodler.y < height * 0.45) {
-            let diff = height * 0.45 - doodler.y;
-            doodler.y = height * 0.45;
-            gameState.score += Math.floor(diff);
-            updateHighScore();
-            updateUI();
+function updateStatus(text) { document.getElementById('turn-text').innerText = text; }
+function updateUI() {
+    if(!gameRunning) return; 
+    const text = turn===1 ? "红方" : "黑方";
+    const color = turn===1 ? "red" : "black";
+    const el = document.getElementById('turn-text');
+    el.innerText = text;
+    el.style.color = color;
+}
 
-            // Buff 触发
-            if (gameState.score - gameState.lastBuffScore >= gameState.config.buffThreshold) {
-                triggerBuffSelection();
-                return;
-            }
+function addChatMsg(type, text) {
+    const div = document.createElement('div');
+    div.className = `msg ${type}`;
+    div.innerHTML = `<div class="bubble">${marked.parse(text)}</div>`;
+    const area = document.getElementById('chat-area');
+    area.appendChild(div);
+    area.scrollTop = area.scrollHeight;
+}
 
-            // 移动世界
-            platforms.forEach(p => p.y += diff);
-            monsters.forEach(m => m.y += diff);
-            bullets.forEach(b => b.y += diff); // 子弹相对移动，看起来正常
-            enemyProjectiles.forEach(p => p.y += diff);
+// 弹窗控制
+function showGameOverModal(winner) {
+    document.getElementById('modal-msg').innerText = winner + " 获胜！";
+    document.getElementById('game-over-modal').classList.add('show');
+}
+function closeModal() {
+    document.getElementById('game-over-modal').classList.remove('show');
+}
 
-            // 清理与生成
-            platforms = platforms.filter(p => p.y < height + 50);
-            monsters = monsters.filter(m => m.y < height + 50);
-            
-            let highestY = height;
-            if(platforms.length > 0) highestY = platforms[platforms.length-1].y;
-            while(highestY > 50) {
-                // 将最低间距从 90 降低到 65，确保初期更容易
-                let gap = 65 + Math.min(gameState.score/200, 90);
-                highestY -= gap;
-                generateObject(highestY);
+// --- 游戏基础 ---
+
+function executeMove(move) {
+    moveCount++;
+    const captured = board[move.to];
+    const pieceMoved = board[move.from]; 
+    
+    board[move.to] = board[move.from];
+    board[move.from] = 0;
+    lastMove = move;
+    
+    renderBoard();
+
+    // 斩首检查 (兜底)
+    if(captured && Math.abs(captured) === 5) {
+        gameRunning = false;
+        const winner = captured === -5 ? "红方" : "黑方"; 
+        showGameOverModal(winner);
+        
+        if((winner === "红方" && playerColor === 1) || (winner === "黑方" && playerColor === -1)) {
+            aiReact("lose", null);
+        } else {
+            aiReact("win", null);
+        }
+        return; 
+    }
+
+    turn = -turn;
+    updateUI();
+    
+    // 玩家走完，触发反应
+    if(turn !== playerColor && gameRunning) {
+        if(captured !== 0) {
+            aiReact("player_capture", { piece: pieceMoved, captured: captured });
+        } else if(isKingCapturedImmediately(board, -turn)) {
+            aiReact("player_check", { piece: pieceMoved });
+        } 
+    }
+}
+
+function renderBoard() {
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    // 棋盘线
+    ctx.lineWidth = 1;
+    ctx.strokeStyle = "#000";
+    ctx.beginPath();
+    for(let i=0; i<10; i++) {
+        ctx.moveTo(OFFSET_X, OFFSET_Y + i*GRID_SIZE);
+        ctx.lineTo(OFFSET_X + 8*GRID_SIZE, OFFSET_Y + i*GRID_SIZE);
+    }
+    for(let i=0; i<9; i++) {
+        if(i===0 || i===8) {
+            ctx.moveTo(OFFSET_X + i*GRID_SIZE, OFFSET_Y);
+            ctx.lineTo(OFFSET_X + i*GRID_SIZE, OFFSET_Y + 9*GRID_SIZE);
+        } else {
+            ctx.moveTo(OFFSET_X + i*GRID_SIZE, OFFSET_Y);
+            ctx.lineTo(OFFSET_X + i*GRID_SIZE, OFFSET_Y + 4*GRID_SIZE);
+            ctx.moveTo(OFFSET_X + i*GRID_SIZE, OFFSET_Y + 5*GRID_SIZE);
+            ctx.lineTo(OFFSET_X + i*GRID_SIZE, OFFSET_Y + 9*GRID_SIZE);
+        }
+    }
+    ctx.moveTo(OFFSET_X+3*GRID_SIZE, OFFSET_Y); ctx.lineTo(OFFSET_X+5*GRID_SIZE, OFFSET_Y+2*GRID_SIZE);
+    ctx.moveTo(OFFSET_X+5*GRID_SIZE, OFFSET_Y); ctx.lineTo(OFFSET_X+3*GRID_SIZE, OFFSET_Y+2*GRID_SIZE);
+    ctx.moveTo(OFFSET_X+3*GRID_SIZE, OFFSET_Y+7*GRID_SIZE); ctx.lineTo(OFFSET_X+5*GRID_SIZE, OFFSET_Y+9*GRID_SIZE);
+    ctx.moveTo(OFFSET_X+5*GRID_SIZE, OFFSET_Y+7*GRID_SIZE); ctx.lineTo(OFFSET_X+3*GRID_SIZE, OFFSET_Y+9*GRID_SIZE);
+    ctx.stroke();
+
+    // 棋子
+    ctx.font = "24px sans-serif";
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    for(let r=0; r<10; r++) {
+        for(let c=0; c<9; c++) {
+            const p = board[rc2idx(r,c)];
+            if(p && p !== 0) {
+                const x = OFFSET_X + c*GRID_SIZE;
+                const y = OFFSET_Y + r*GRID_SIZE;
+                ctx.beginPath();
+                ctx.arc(x, y, 22, 0, Math.PI*2);
+                ctx.fillStyle = "#fdf5e6";
+                ctx.fill();
+                ctx.strokeStyle = "#333";
+                ctx.lineWidth = 2;
+                ctx.stroke();
+                ctx.fillStyle = p>0 ? "#c00" : "#333";
+                const char = PIECE_CHARS[p] || "?"; 
+                ctx.fillText(char, x, y);
             }
         }
+    }
+    if(selectedPiece) {
+        const {r,c} = idx2rc(selectedPiece);
+        ctx.strokeStyle = "blue";
+        ctx.lineWidth = 3;
+        ctx.strokeRect(OFFSET_X + c*GRID_SIZE - 23, OFFSET_Y + r*GRID_SIZE - 23, 46, 46);
+    }
+    if(lastMove) {
+        const f = idx2rc(lastMove.from);
+        const t = idx2rc(lastMove.to);
+        ctx.strokeStyle = "rgba(0,255,0,0.5)";
+        ctx.lineWidth = 3;
+        ctx.strokeRect(OFFSET_X + f.c*GRID_SIZE - 23, OFFSET_Y + f.r*GRID_SIZE - 23, 46, 46);
+        ctx.strokeRect(OFFSET_X + t.c*GRID_SIZE - 23, OFFSET_Y + t.r*GRID_SIZE - 23, 46, 46);
+    }
+    if (!gameRunning && !document.getElementById('turn-text').innerText.includes("获胜")) {
+        ctx.fillStyle = "rgba(0,0,0,0.4)";
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+        ctx.fillStyle = "#fff";
+        ctx.font = "bold 24px sans-serif";
+        ctx.shadowColor="black";
+        ctx.shadowBlur=5;
+        ctx.fillText("请在左侧选择模式开始", canvas.width/2, canvas.height/2);
+        ctx.shadowBlur=0;
+    }
+}
 
-        doodler.draw();
+canvas.addEventListener('click', e => {
+    if(!gameRunning || isAiThinking) return;
+    if(turn !== playerColor) return;
 
-        // 掉落死亡
-        if (doodler.y > height) {
-            if(gameState.hasSafetyNet) {
-                gameState.hasSafetyNet = false; doodler.vy = -25;
-                gameState.activeBuffs = gameState.activeBuffs.filter(b => b!=='复活章');
-                ctx.save(); ctx.fillStyle='gold'; ctx.globalAlpha=0.5; ctx.fillRect(0,0,width,height); ctx.restore();
-            } else {
-                gameOver();
-            }
+    const rect = canvas.getBoundingClientRect();
+    const x = e.clientX - rect.left - OFFSET_X;
+    const y = e.clientY - rect.top - OFFSET_Y;
+    const c = Math.round(x / GRID_SIZE);
+    const r = Math.round(y / GRID_SIZE);
+    
+    if(r<0||r>=10||c<0||c>=9) return;
+    const idx = rc2idx(r,c);
+    const p = board[idx];
+
+    if(selectedPiece === null) {
+        if(p && p !== 0 && ((p>0 && playerColor===1) || (p<0 && playerColor===-1))) {
+            selectedPiece = idx;
+            renderBoard();
         }
-
-        animationId = requestAnimationFrame(loop);
+        return;
+    }
+    if(idx === selectedPiece) {
+        selectedPiece = null;
+        renderBoard();
+        return;
+    }
+    if(p && p !== 0 && ((p>0 && playerColor===1) || (p<0 && playerColor===-1))) {
+        selectedPiece = idx;
+        renderBoard();
+        return;
     }
 
-    function triggerBuffSelection() {
-        gameState.state = 'PAUSED';
-        buffScreen.style.display = 'flex';
-        buffList.innerHTML = '';
-        
-        // 过滤Buff：如果已拥有吸血鬼Buff，则不再出现在备选列表中
-        let availableBuffs = Buffs.filter(b => {
-            if (b.id === 'vampire' && gameState.activeBuffs.includes('vampire')) return false;
-            return true;
-        });
-
-        let choices = [...availableBuffs].sort(()=>0.5-Math.random()).slice(0,3);
-        
-        choices.forEach(b => {
-            let div = document.createElement('div'); div.className = 'buff-card';
-            div.innerHTML = `<div class="buff-content"><div class="buff-title">${b.title}</div><div class="buff-desc">${b.desc}</div></div><div class="buff-icon">${b.icon}</div>`;
-            div.onclick = () => {
-                b.apply(); 
-                if(!['spring_shoes','feather'].includes(b.id)) gameState.activeBuffs.push(b.title); // 一次性不展示在列表
-                resumeGame();
-            };
-            buffList.appendChild(div);
-        });
+    // 检查玩家移动是否合法
+    const moves = generateMoves(board, playerColor);
+    const valid = moves.find(m => m.from === selectedPiece && m.to === idx);
+    
+    if(valid) {
+        executeMove(valid);
+        selectedPiece = null;
+        if(gameRunning) makeAiMove();
     }
+});
 
-    function resumeGame() {
-        buffScreen.style.display = 'none';
-        gameState.state = 'PLAYING';
-        gameState.lastBuffScore = gameState.score;
-        keys.left = false; keys.right = false; // 重置按键
-        loop();
+document.getElementById('btn-play-red').onclick = () => {
+    board = [...INITIAL_BOARD];
+    turn = 1;
+    playerColor = 1;
+    gameRunning = true;
+    selectedPiece = null;
+    lastMove = null;
+    moveCount = 0;
+    lastSpeechTurn = -999;
+    renderBoard();
+    document.getElementById('chat-area').innerHTML = '';
+    addChatMsg("ai", "年轻人，执红先行，让老夫看看你的本事。");
+    updateUI();
+};
+
+document.getElementById('btn-play-black').onclick = () => {
+    board = [...INITIAL_BOARD];
+    turn = 1;
+    playerColor = -1;
+    gameRunning = true;
+    selectedPiece = null;
+    lastMove = null;
+    moveCount = 0;
+    lastSpeechTurn = -999;
+    renderBoard();
+    document.getElementById('chat-area').innerHTML = '';
+    addChatMsg("ai", "让老夫先手？那你可要小心了。");
+    updateUI();
+    makeAiMove();
+};
+
+document.getElementById('btn-restart').onclick = () => {
+    if(confirm("确定要重置吗？")) {
+        gameRunning = false;
+        board = [...INITIAL_BOARD];
+        selectedPiece = null;
+        lastMove = null;
+        renderBoard();
+        addChatMsg("sys", "游戏已重置。");
+        document.getElementById('turn-text').innerText = "未开始";
+        closeModal();
     }
+};
 
-    function gameOver() {
-        gameState.state = 'GAMEOVER';
-        updateHighScore();
-        finalScoreElement.innerText = gameState.score;
-        activeBuffsDisplay.innerText = "历史增益: " + (gameState.activeBuffs.join(", ") || "无");
-        gameOverScreen.style.display = 'flex';
-    }
-
-    window.resetGame = initGame;
-    setTimeout(initGame, 100);
+renderBoard();
 
 </script>
 </body>
